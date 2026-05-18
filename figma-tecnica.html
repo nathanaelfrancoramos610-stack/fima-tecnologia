@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Figma — Arquitectura & Tecnología</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:ital,wght@0,400;0,500;1,400&family=DM+Sans:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #16161f;
+    --border: #23232e;
+    --accent: #7c5cfc;
+    --accent2: #00d4aa;
+    --accent3: #ff6b6b;
+    --accent4: #f7c94b;
+    --text: #e8e8f0;
+    --muted: #7a7a90;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+    --display: 'Syne', sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-weight: 300;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    opacity: 0.025;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    position: relative;
+    padding: 6rem 2rem 4rem;
+    overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 50%, rgba(124,92,252,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 20%, rgba(0,212,170,0.1) 0%, transparent 55%),
+      radial-gradient(ellipse 50% 40% at 70% 80%, rgba(255,107,107,0.08) 0%, transparent 50%);
+  }
+
+  /* GRID LINES */
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,92,252,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,92,252,0.06) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    max-width: 900px;
+  }
+
+  .hero-label {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .hero-label::before, .hero-label::after {
+    content: '';
+    width: 40px;
+    height: 1px;
+    background: var(--accent);
+    opacity: 0.5;
+  }
+
+  .hero-title {
+    font-family: var(--display);
+    font-size: clamp(3.5rem, 10vw, 8rem);
+    font-weight: 800;
+    line-height: 0.9;
+    margin-bottom: 1.5rem;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+
+  .hero-title span.grad {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 50%, var(--accent4) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-size: 1.1rem;
+    color: var(--muted);
+    max-width: 560px;
+    margin: 0 auto 3rem;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+
+  .hero-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: center;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  .badge {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    padding: 0.4rem 1rem;
+    border-radius: 999px;
+    border: 1px solid;
+    letter-spacing: 0.05em;
+  }
+
+  .badge-purple { border-color: var(--accent); color: var(--accent); background: rgba(124,92,252,0.08); }
+  .badge-teal   { border-color: var(--accent2); color: var(--accent2); background: rgba(0,212,170,0.08); }
+  .badge-red    { border-color: var(--accent3); color: var(--accent3); background: rgba(255,107,107,0.08); }
+  .badge-yellow { border-color: var(--accent4); color: var(--accent4); background: rgba(247,201,75,0.08); }
+
+  /* SCROLL INDICATOR */
+  .scroll-hint {
+    position: absolute;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    animation: fadeUp 1s 0.8s ease both, bounce 2s 1.5s ease infinite;
+  }
+
+  .scroll-hint::after {
+    content: '';
+    width: 1px;
+    height: 40px;
+    background: linear-gradient(var(--accent), transparent);
+  }
+
+  /* MAIN */
+  main { max-width: 1100px; margin: 0 auto; padding: 0 2rem 6rem; }
+
+  /* SECTION */
+  section { margin-bottom: 5rem; }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .section-num {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--accent);
+    opacity: 0.6;
+  }
+
+  .section-title {
+    font-family: var(--display);
+    font-size: clamp(1.5rem, 4vw, 2.2rem);
+    font-weight: 700;
+  }
+
+  .section-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+
+  /* WHAT IS FIGMA */
+  .intro-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+
+  @media (max-width: 640px) {
+    .intro-grid { grid-template-columns: 1fr; }
+    .tech-grid { grid-template-columns: 1fr !important; }
+    .stack-grid { grid-template-columns: 1fr !important; }
+  }
+
+  .intro-main {
+    grid-column: 1 / -1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    font-size: 1.05rem;
+    line-height: 1.8;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .intro-main::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent4));
+  }
+
+  .intro-stat {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .stat-num {
+    font-family: var(--display);
+    font-size: 2.5rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+  }
+
+  .stat-label { font-size: 0.85rem; color: var(--muted); }
+
+  /* TECH CARDS */
+  .tech-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+  }
+
+  .tech-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.75rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .tech-card:hover {
+    transform: translateY(-3px);
+  }
+
+  .tech-card.purple:hover { border-color: var(--accent); }
+  .tech-card.teal:hover   { border-color: var(--accent2); }
+  .tech-card.red:hover    { border-color: var(--accent3); }
+  .tech-card.yellow:hover { border-color: var(--accent4); }
+
+  .tech-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .tech-card.purple::after { background: var(--accent); }
+  .tech-card.teal::after   { background: var(--accent2); }
+  .tech-card.red::after    { background: var(--accent3); }
+  .tech-card.yellow::after { background: var(--accent4); }
+
+  .tech-card:hover::after { opacity: 1; }
+
+  .tech-icon {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    font-size: 1.3rem;
+    margin-bottom: 1rem;
+  }
+
+  .tech-icon.purple { background: rgba(124,92,252,0.15); }
+  .tech-icon.teal   { background: rgba(0,212,170,0.15); }
+  .tech-icon.red    { background: rgba(255,107,107,0.15); }
+  .tech-icon.yellow { background: rgba(247,201,75,0.15); }
+
+  .tech-name {
+    font-family: var(--display);
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+  }
+
+  .tech-desc {
+    font-size: 0.88rem;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+
+  .tech-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    margin-top: 1rem;
+    letter-spacing: 0.05em;
+  }
+
+  .tech-tag.purple { background: rgba(124,92,252,0.15); color: var(--accent); }
+  .tech-tag.teal   { background: rgba(0,212,170,0.15); color: var(--accent2); }
+  .tech-tag.red    { background: rgba(255,107,107,0.15); color: var(--accent3); }
+  .tech-tag.yellow { background: rgba(247,201,75,0.15); color: var(--accent4); }
+
+  /* ARCHITECTURE DIAGRAM */
+  .arch-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2.5rem;
+    overflow: hidden;
+  }
+
+  .arch-layers {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .arch-layer {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 1.25rem;
+    align-items: center;
+    padding: 1.25rem 1.5rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    position: relative;
+    transition: border-color 0.2s;
+  }
+
+  .arch-layer:hover { border-color: rgba(124,92,252,0.4); }
+
+  .arch-layer-label {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .arch-layer-title {
+    font-family: var(--display);
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 0.2rem;
+  }
+
+  .arch-layer-desc {
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .arch-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+  }
+
+  .arch-pill {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    background: rgba(124,92,252,0.1);
+    color: var(--accent);
+    border: 1px solid rgba(124,92,252,0.2);
+  }
+
+  .arch-pill.teal  { background: rgba(0,212,170,0.1);  color: var(--accent2); border-color: rgba(0,212,170,0.2); }
+  .arch-pill.red   { background: rgba(255,107,107,0.1); color: var(--accent3); border-color: rgba(255,107,107,0.2); }
+  .arch-pill.yellow{ background: rgba(247,201,75,0.1);  color: var(--accent4); border-color: rgba(247,201,75,0.2); }
+
+  .arch-arrow {
+    text-align: center;
+    color: var(--border);
+    font-size: 1.2rem;
+    line-height: 1;
+  }
+
+  /* STACK GRID */
+  .stack-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.25rem;
+  }
+
+  .stack-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.75rem;
+  }
+
+  .stack-card-title {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .stack-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .stack-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.9rem;
+  }
+
+  .stack-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .stack-dot.purple { background: var(--accent); }
+  .stack-dot.teal   { background: var(--accent2); }
+  .stack-dot.red    { background: var(--accent3); }
+  .stack-dot.yellow { background: var(--accent4); }
+
+  /* COLLAB SECTION */
+  .collab-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+  }
+
+  .collab-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .collab-step {
+    display: grid;
+    grid-template-columns: 48px 1fr;
+    gap: 1.25rem;
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+
+  .collab-step:last-child { border-bottom: none; }
+
+  .step-num {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    display: grid;
+    place-items: center;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--accent);
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+    background: var(--card);
+  }
+
+  .step-body-title {
+    font-family: var(--display);
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+  }
+
+  .step-body-desc {
+    font-size: 0.87rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* CODE BLOCK */
+  .code-block {
+    background: #0d0d14;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    line-height: 1.8;
+    overflow-x: auto;
+    position: relative;
+  }
+
+  .code-block::before {
+    content: '● ● ●';
+    display: block;
+    color: var(--border);
+    margin-bottom: 1rem;
+    letter-spacing: 0.3em;
+    font-size: 0.7rem;
+  }
+
+  .kw  { color: #c084fc; }
+  .fn  { color: #60d9b8; }
+  .str { color: #f7c94b; }
+  .cm  { color: #4a4a60; }
+  .num { color: #ff9a6b; }
+
+  /* QUOTE */
+  .pull-quote {
+    border-left: 3px solid var(--accent);
+    padding: 1.25rem 1.75rem;
+    margin: 2rem 0;
+    background: rgba(124,92,252,0.05);
+    border-radius: 0 10px 10px 0;
+    font-size: 1rem;
+    font-style: italic;
+    color: var(--text);
+    line-height: 1.7;
+  }
+
+  .pull-quote cite {
+    display: block;
+    margin-top: 0.5rem;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+    font-style: normal;
+  }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 3rem 2rem;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  /* ANIMS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50%       { transform: translateX(-50%) translateY(6px); }
+  }
+
+  /* REVEAL */
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* WASM PERF BAR */
+  .perf-bars { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1.5rem; }
+
+  .perf-row {
+    display: grid;
+    grid-template-columns: 130px 1fr 60px;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .perf-label { font-size: 0.82rem; color: var(--muted); }
+
+  .perf-bar-bg {
+    height: 8px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .perf-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 1s cubic-bezier(.4,0,.2,1);
+    width: 0;
+  }
+
+  .perf-bar-fill.purple { background: linear-gradient(90deg, var(--accent), #a78bfa); }
+  .perf-bar-fill.teal   { background: linear-gradient(90deg, #00795e, var(--accent2)); }
+
+  .perf-val {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--text);
+    text-align: right;
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-content">
+    <div class="hero-label">Análisis técnico profundo</div>
+    <h1 class="hero-title">
+      ¿Cómo funciona<br><span class="grad">Figma</span>?
+    </h1>
+    <p class="hero-sub">Un recorrido por la arquitectura, los lenguajes de programación y el genio de ingeniería detrás de la herramienta de diseño colaborativo más poderosa del mundo.</p>
+    <div class="hero-badges">
+      <span class="badge badge-purple">C++</span>
+      <span class="badge badge-teal">WebAssembly</span>
+      <span class="badge badge-red">WebGL / WebGPU</span>
+      <span class="badge badge-yellow">React</span>
+      <span class="badge badge-purple">TypeScript</span>
+      <span class="badge badge-teal">WebSockets</span>
+      <span class="badge badge-red">AWS</span>
+    </div>
+  </div>
+  <div class="scroll-hint">scroll</div>
+</header>
+
+<main>
+
+  <!-- QUÉ ES FIGMA -->
+  <section class="reveal">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <h2 class="section-title">¿Qué es Figma?</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="intro-grid">
+      <div class="intro-main">
+        <p>Figma es una herramienta de diseño vectorial y prototipado que funciona <strong>completamente en el navegador</strong>. Fue fundada en 2012 por Dylan Field y Evan Wallace, y lanzada al público en 2016. Su propuesta radical fue llevar el rendimiento de una aplicación de escritorio nativa —como Adobe Illustrator o Sketch— directamente al browser, sin instalaciones, sin plugins, y con <strong>colaboración en tiempo real</strong> para múltiples usuarios simultáneos.</p>
+        <br>
+        <p>Lo que parece imposible —un canvas infinito, edición colaborativa instantánea, renders fluidos de geometría vectorial compleja— es el resultado de decisiones de arquitectura extraordinariamente inteligentes. Figma no es solo una app: es un sistema distribuido disfrazado de herramienta de diseño.</p>
+      </div>
+
+      <div class="intro-stat">
+        <span class="stat-num">4M+</span>
+        <span class="stat-label">usuarios activos mensuales</span>
+      </div>
+      <div class="intro-stat">
+        <span class="stat-num">3×</span>
+        <span class="stat-label">más rápido tras migrar a WebAssembly</span>
+      </div>
+      <div class="intro-stat">
+        <span class="stat-num">10K+</span>
+        <span class="stat-label">plugins disponibles en la comunidad</span>
+      </div>
+      <div class="intro-stat">
+        <span class="stat-num">2016</span>
+        <span class="stat-label">primer editor con colaboración en tiempo real</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- LENGUAJES -->
+  <section class="reveal">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <h2 class="section-title">Lenguajes de programación</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="tech-grid">
+      <div class="tech-card purple">
+        <div class="tech-icon purple">⚙️</div>
+        <div class="tech-name">C++</div>
+        <p class="tech-desc">El corazón de Figma. El motor de renderizado —toda la lógica que dibuja vectores, calcula geometría, aplica efectos y gestiona el canvas— está escrito en C++. Esto permite un rendimiento extremo que JavaScript jamás podría igualar de forma nativa.</p>
+        <span class="tech-tag purple">Motor de renderizado</span>
+      </div>
+
+      <div class="tech-card teal">
+        <div class="tech-icon teal">🔧</div>
+        <div class="tech-name">WebAssembly (WASM)</div>
+        <p class="tech-desc">El C++ no corre directamente en el browser: se compila a WebAssembly. WASM es un formato binario que ejecuta código a velocidad casi nativa dentro del navegador. Cuando Figma migró de asm.js a WASM, los tiempos de carga mejoraron un 300%.</p>
+        <span class="tech-tag teal">Compilación binaria</span>
+      </div>
+
+      <div class="tech-card yellow">
+        <div class="tech-icon yellow">⚡</div>
+        <div class="tech-name">TypeScript</div>
+        <p class="tech-desc">Toda la capa de interfaz —menús, paneles, lógica de la app, gestión de estado— está escrita en TypeScript. Es el lenguaje que conecta la UI con el motor de C++/WASM, actuando como puente entre el mundo del diseño y el del rendimiento.</p>
+        <span class="tech-tag yellow">Capa de interfaz</span>
+      </div>
+
+      <div class="tech-card red">
+        <div class="tech-icon red">⚛️</div>
+        <div class="tech-name">React</div>
+        <p class="tech-desc">La UI de Figma está construida sobre React. El canvas infinito —donde ocurre el diseño— es renderizado por WebGL/WebGPU, pero todos los paneles, sidebars, modales y componentes del entorno son componentes React.</p>
+        <span class="tech-tag red">UI Components</span>
+      </div>
+
+      <div class="tech-card purple">
+        <div class="tech-icon purple">🌐</div>
+        <div class="tech-name">JavaScript (Plugins)</div>
+        <p class="tech-desc">Los más de 10,000 plugins de la comunidad se escriben en JavaScript y HTML. Corren en un sandbox aislado del motor principal para mayor seguridad, comunicándose con el editor a través de una API de mensajes.</p>
+        <span class="tech-tag purple">Ecosistema de plugins</span>
+      </div>
+
+      <div class="tech-card teal">
+        <div class="tech-icon teal">🦀</div>
+        <div class="tech-name">Rust (backend)</div>
+        <p class="tech-desc">Partes del backend de Figma —especialmente las que manejan sincronización de datos y procesamiento de operaciones de colaboración— utilizan Rust por sus garantías de seguridad de memoria y rendimiento comparable a C++.</p>
+        <span class="tech-tag teal">Infraestructura</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ARQUITECTURA -->
+  <section class="reveal">
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <h2 class="section-title">Arquitectura por capas</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="arch-box">
+      <div class="arch-layers">
+
+        <div class="arch-layer">
+          <div>
+            <div class="arch-layer-label">Capa 1</div>
+            <div class="arch-layer-title">Interfaz de usuario</div>
+          </div>
+          <div>
+            <div class="arch-layer-desc">Todo lo que el usuario ve y toca: paneles, toolbars, modales, componentes de la UI.</div>
+            <div class="arch-pills">
+              <span class="arch-pill yellow">React</span>
+              <span class="arch-pill yellow">TypeScript</span>
+              <span class="arch-pill yellow">CSS Modules</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="arch-arrow">↓</div>
+
+        <div class="arch-layer">
+          <div>
+            <div class="arch-layer-label">Capa 2</div>
+            <div class="arch-layer-title">Motor gráfico</div>
+          </div>
+          <div>
+            <div class="arch-layer-desc">Renderizado del canvas infinito. Dibuja vectores, imágenes, texto y efectos a 60fps usando la GPU del dispositivo.</div>
+            <div class="arch-pills">
+              <span class="arch-pill red">WebGL</span>
+              <span class="arch-pill red">WebGPU</span>
+              <span class="arch-pill red">C++ → WASM</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="arch-arrow">↓</div>
+
+        <div class="arch-layer">
+          <div>
+            <div class="arch-layer-label">Capa 3</div>
+            <div class="arch-layer-title">Sincronización</div>
+          </div>
+          <div>
+            <div class="arch-layer-desc">Gestión de la colaboración en tiempo real. Cada edición se convierte en una operación que se propaga a todos los clientes conectados en milisegundos.</div>
+            <div class="arch-pills">
+              <span class="arch-pill">WebSockets</span>
+              <span class="arch-pill">Last-Write-Wins</span>
+              <span class="arch-pill">Protobuf</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="arch-arrow">↓</div>
+
+        <div class="arch-layer">
+          <div>
+            <div class="arch-layer-label">Capa 4</div>
+            <div class="arch-layer-title">Backend e infraestructura</div>
+          </div>
+          <div>
+            <div class="arch-layer-desc">Almacenamiento persistente, autenticación, APIs y distribución global del servicio.</div>
+            <div class="arch-pills">
+              <span class="arch-pill teal">AWS</span>
+              <span class="arch-pill teal">PostgreSQL</span>
+              <span class="arch-pill teal">Redis</span>
+              <span class="arch-pill teal">S3</span>
+              <span class="arch-pill teal">CloudFront</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- RENDERING -->
+  <section class="reveal">
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <h2 class="section-title">Motor de renderizado: de WebGL a WebGPU</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="intro-main" style="margin-bottom:1.5rem">
+      <p>En 2015, cuando Figma apostó por WebGL para renderizar su canvas, fue una decisión casi descabellada. WebGL estaba diseñado para gráficos 3D, no para editores de diseño 2D. Pero el cofundador Evan Wallace —quien había experimentado extensivamente con WebGL— vio su potencial.</p>
+      <br>
+      <p>El motor escrito en C++ se compila a WebAssembly y utiliza WebGL como pipeline de renderizado. Cada forma vectorial, cada gradiente, cada efecto de sombra o blur es calculado por este motor y enviado a la GPU. En 2023, con la llegada de WebGPU a Chrome, Figma comenzó la migración al nuevo estándar, logrando aún más rendimiento y eficiencia.</p>
+    </div>
+
+    <div class="pull-quote">
+      "Cuando Figma migró a WebAssembly, medimos una mejora de 3× en los tiempos de carga. No porque el código fuera mejor, sino porque WebAssembly ejecuta más rápido que el JavaScript equivalente."
+      <cite>— Engineering Blog de Figma</cite>
+    </div>
+
+    <div class="tech-card yellow" style="margin-top:1.5rem">
+      <div class="perf-bars">
+        <div class="perf-row">
+          <span class="perf-label">JavaScript (antes)</span>
+          <div class="perf-bar-bg"><div class="perf-bar-fill teal" data-width="35"></div></div>
+          <span class="perf-val">35%</span>
+        </div>
+        <div class="perf-row">
+          <span class="perf-label">WebAssembly (hoy)</span>
+          <div class="perf-bar-bg"><div class="perf-bar-fill purple" data-width="95"></div></div>
+          <span class="perf-val">~95%</span>
+        </div>
+      </div>
+      <p style="font-size:0.75rem;color:var(--muted);margin-top:1rem">Velocidad relativa de ejecución comparada con código C++ nativo</p>
+    </div>
+  </section>
+
+  <!-- COLABORACIÓN -->
+  <section class="reveal">
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <h2 class="section-title">Colaboración en tiempo real</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="collab-card">
+      <div class="collab-steps">
+
+        <div class="collab-step">
+          <div class="step-num">01</div>
+          <div>
+            <div class="step-body-title">El usuario realiza una edición</div>
+            <p class="step-body-desc">Cada acción —mover un objeto, cambiar un color, escribir texto— genera una <strong>operación</strong> que describe exactamente qué cambió. Esta operación se aplica localmente de inmediato (sin esperar al servidor) para que la interfaz se sienta instantánea.</p>
+          </div>
+        </div>
+
+        <div class="collab-step">
+          <div class="step-num">02</div>
+          <div>
+            <div class="step-body-title">La operación viaja por WebSocket</div>
+            <p class="step-body-desc">La operación se envía al servidor de Figma mediante una conexión WebSocket persistente. WebSockets permiten comunicación bidireccional y continua, mucho más eficiente que hacer peticiones HTTP repetidas.</p>
+          </div>
+        </div>
+
+        <div class="collab-step">
+          <div class="step-num">03</div>
+          <div>
+            <div class="step-body-title">El servidor como árbitro (Last-Write-Wins)</div>
+            <p class="step-body-desc">Figma usa un modelo centralizado donde el servidor es el árbitro definitivo. A diferencia de Google Docs (OT) o sistemas P2P (CRDTs puros), Figma implementó su propia estrategia: el servidor serializa todas las operaciones y aplica la última edición ganadora. Esto es más simple y funciona perfectamente para objetos de diseño que no son texto lineal.</p>
+          </div>
+        </div>
+
+        <div class="collab-step">
+          <div class="step-num">04</div>
+          <div>
+            <div class="step-body-title">El cambio se propaga a todos los clientes</div>
+            <p class="step-body-desc">El servidor reenvía la operación validada a todos los clientes conectados al mismo archivo. Cada cliente aplica el cambio en su motor WASM local. Los cursores de otros usuarios, el estado del canvas, los paneles —todo se actualiza en tiempo real con latencia de milisegundos.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- CÓDIGO DE EJEMPLO -->
+  <section class="reveal">
+    <div class="section-header">
+      <span class="section-num">06</span>
+      <h2 class="section-title">API de plugins: cómo se extiende Figma</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="intro-main" style="margin-bottom:1.5rem">
+      <p>Los plugins de Figma se escriben en JavaScript y HTML estándar. Corren en un <strong>iframe sandboxed</strong> totalmente aislado del motor principal. Para comunicarse con el documento de Figma, los plugins usan <code style="font-family:var(--mono);font-size:0.85em;color:var(--accent)">figma.currentPage</code>, <code style="font-family:var(--mono);font-size:0.85em;color:var(--accent)">figma.createRectangle()</code> y el sistema de mensajes postMessage.</p>
+    </div>
+
+    <div class="code-block">
+<span class="cm">// Ejemplo: plugin que crea un rectángulo con color aleatorio</span>
+<span class="kw">const</span> <span class="fn">rect</span> = figma.<span class="fn">createRectangle</span>();
+
+rect.x = <span class="num">100</span>;
+rect.y = <span class="num">100</span>;
+rect.resize(<span class="num">200</span>, <span class="num">150</span>);
+rect.name = <span class="str">"Mi rectángulo"</span>;
+
+<span class="cm">// Aplicar color de relleno</span>
+rect.fills = [{
+  <span class="kw">type</span>: <span class="str">'SOLID'</span>,
+  color: {
+    r: Math.<span class="fn">random</span>(),
+    g: Math.<span class="fn">random</span>(),
+    b: Math.<span class="fn">random</span>()
+  }
+}];
+
+<span class="cm">// Añadir al frame actual</span>
+figma.currentPage.<span class="fn">appendChild</span>(rect);
+figma.<span class="fn">closePlugin</span>(<span class="str">"✅ Rectángulo creado"</span>);
+    </div>
+  </section>
+
+  <!-- STACK COMPLETO -->
+  <section class="reveal">
+    <div class="section-header">
+      <span class="section-num">07</span>
+      <h2 class="section-title">Stack tecnológico completo</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="stack-grid">
+      <div class="stack-card">
+        <div class="stack-card-title">Frontend</div>
+        <div class="stack-items">
+          <div class="stack-item"><span class="stack-dot purple"></span>React (UI components)</div>
+          <div class="stack-item"><span class="stack-dot purple"></span>TypeScript</div>
+          <div class="stack-item"><span class="stack-dot purple"></span>C++ → WebAssembly (motor)</div>
+          <div class="stack-item"><span class="stack-dot purple"></span>WebGL → WebGPU (gráficos)</div>
+          <div class="stack-item"><span class="stack-dot purple"></span>WebSockets (colaboración)</div>
+        </div>
+      </div>
+
+      <div class="stack-card">
+        <div class="stack-card-title">Backend</div>
+        <div class="stack-items">
+          <div class="stack-item"><span class="stack-dot teal"></span>AWS (infraestructura cloud)</div>
+          <div class="stack-item"><span class="stack-dot teal"></span>PostgreSQL (base de datos)</div>
+          <div class="stack-item"><span class="stack-dot teal"></span>Redis (caché y sesiones)</div>
+          <div class="stack-item"><span class="stack-dot teal"></span>Amazon S3 (almacenamiento)</div>
+          <div class="stack-item"><span class="stack-dot teal"></span>CloudFront CDN (distribución)</div>
+        </div>
+      </div>
+
+      <div class="stack-card">
+        <div class="stack-card-title">Desktop App</div>
+        <div class="stack-items">
+          <div class="stack-item"><span class="stack-dot red"></span>Electron (macOS y Windows)</div>
+          <div class="stack-item"><span class="stack-dot red"></span>HTML + CSS + JavaScript</div>
+          <div class="stack-item"><span class="stack-dot red"></span>Mismo motor WASM del browser</div>
+        </div>
+      </div>
+
+      <div class="stack-card">
+        <div class="stack-card-title">Herramientas internas</div>
+        <div class="stack-items">
+          <div class="stack-item"><span class="stack-dot yellow"></span>Protobuf (serialización)</div>
+          <div class="stack-item"><span class="stack-dot yellow"></span>Rust (partes del backend)</div>
+          <div class="stack-item"><span class="stack-dot yellow"></span>Kubernetes (orquestación)</div>
+          <div class="stack-item"><span class="stack-dot yellow"></span>Datadog (monitoreo)</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Página informativa sobre arquitectura técnica de Figma &nbsp;·&nbsp; Fuentes: Figma Engineering Blog, Figma.com &nbsp;·&nbsp; 2026
+</footer>
+
+<script>
+  // REVEAL ON SCROLL
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.08 });
+  reveals.forEach(r => observer.observe(r));
+
+  // PERF BARS
+  const barObserver = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.querySelectorAll('.perf-bar-fill').forEach(bar => {
+          bar.style.width = bar.dataset.width + '%';
+        });
+        barObserver.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.3 });
+  document.querySelectorAll('.tech-card.yellow').forEach(c => barObserver.observe(c));
+</script>
+
+</body>
+</html>
